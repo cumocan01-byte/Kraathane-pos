@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#12372f"><title>KRAATHANE POS</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--green:#145b45;--dark:#12372f;--bg:#f3f6f4;--card:#fff;--muted:#6b7771;--red:#b42318;--line:#e3e9e5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px system-ui,-apple-system,Segoe UI,sans-serif;color:#18231e}
+header{background:var(--dark);color:white;padding:16px 16px 12px;position:sticky;top:0;z-index:5;box-shadow:0 2px 10px #0002}
+header h1{font-size:20px;margin:0}header small{opacity:.75}
+nav{display:flex;gap:7px;overflow:auto;padding:10px;background:#fff;position:sticky;top:61px;z-index:4;border-bottom:1px solid var(--line)}
+button,.btn{border:0;border-radius:10px;padding:11px 13px;background:var(--green);color:white;font-weight:650;font-size:14px;cursor:pointer}
+nav button{white-space:nowrap;background:#edf3ef;color:#234438}nav button.active{background:var(--green);color:#fff}
+main{padding:14px;max-width:900px;margin:auto}.view{display:none}.view.active{display:block}
+h2{font-size:19px;margin:5px 0 12px}.muted{color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:650px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 1px 3px #122b1c08}
+.product{padding:8px;text-align:left;color:#18231e;background:white;border:1px solid var(--line)}
+.product img,.product .emoji{width:100%;height:92px;object-fit:cover;border-radius:9px;background:#edf3ef;display:grid;place-items:center;font-size:42px}
+.product strong{display:block;margin:7px 2px 2px}.product small{color:var(--green);font-weight:700;margin-left:2px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}.wrap{display:flex;gap:7px;flex-wrap:wrap}
+input,select,textarea{width:100%;padding:11px;border:1px solid #ccd7d0;border-radius:9px;background:#fff;font:inherit;margin:4px 0 10px}
+label{font-size:13px;font-weight:650;color:#43534a}.pill{border-radius:99px;padding:5px 9px;background:#e9f3ed;color:var(--green);font-size:12px;font-weight:700}
+.danger{background:#fff0ef;color:var(--red)}.secondary{background:#eaf0ec;color:#234438}.redbtn{background:var(--red)}
+.tablegrid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.tablebtn{background:white;color:#1b2b23;border:1px solid var(--line);text-align:left;min-height:83px}
+.tablebtn.selected{outline:2px solid var(--green)}.tablebtn .amount{font-weight:800;color:var(--green);display:block;margin-top:6px}
+.itemline{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.qty{display:flex;align-items:center;gap:7px}.qty button{padding:5px 10px}
+.total{font-size:24px;font-weight:850;color:var(--green)}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.actions button{flex:1}
+.statgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.stat{background:white;border:1px solid var(--line);border-radius:13px;padding:13px}.stat b{font-size:22px;display:block}
+dialog{border:0;border-radius:16px;width:min(92vw,440px);padding:18px;box-shadow:0 12px 50px #0005}dialog::backdrop{background:#0007}
+.empty{padding:22px;text-align:center;color:var(--muted)}.customer{margin-bottom:9px}.smallbtn{padding:7px 9px;font-size:12px}
+</style></head>
+<body>
+<header><div class="row"><div><h1>☕ KRAATHANE POS</h1><small>Adisyon · Masa · Müşteri · Veresiye</small></div><span class="pill" style="background:#d8f5e5">Çevrimdışı kayıt</span></div></header>
+<nav id="nav">
+<button class="active" data-view="orders">Sipariş</button><button data-view="customers">Müşteriler</button><button data-view="credit">Veresiye defteri</button><button data-view="products">Ürün yönetimi</button><button data-view="reports">Kasa / Rapor</button>
+</nav>
+<main>
+<section id="orders" class="view active">
+<h2>Masalar</h2><div class="tablegrid" id="tables"></div>
+<div class="card" style="margin-top:13px">
+<div class="row"><h2 id="orderTitle">Masa seç</h2><span class="pill" id="orderStatus">Adisyon</span></div>
+<div class="wrap" id="categories" style="margin-bottom:10px"></div>
+<div class="grid" id="productGrid"></div>
+<h2 style="margin-top:18px">Sipariş listesi</h2><div id="cart"></div>
+<div class="row" style="margin-top:12px"><span>Toplam</span><span class="total" id="cartTotal">0,00 ₺</span></div>
+<label>Veresiye müşterisi (isteğe bağlı)</label><select id="tableCustomer"><option value="">Müşteri seçilmedi</option></select>
+<div class="actions"><button id="saveOrder">Adisyonu kaydet</button><button id="chargeOrder" class="secondary">Nakit tahsil et</button><button id="creditOrder" class="redbtn">Veresiye yaz</button></div>
+</div></section>
+
+<section id="customers" class="view"><div class="row"><h2>Müşteriler</h2><button id="addCustomer">+ Müşteri ekle</button></div><div class="statgrid" style="margin-bottom:12px"><div class="stat"><span class="muted">Toplam müşteri</span><b id="customerCount">0</b></div><div class="stat"><span class="muted">Toplam alacak</span><b id="customerDebt">0 ₺</b></div></div><div id="customerList"></div></section>
+
+<section id="credit" class="view"><h2>Veresiye defteri</h2><div class="card"><div class="muted">Tüm müşterilerin açık borç toplamı</div><div class="total" id="allDebt">0,00 ₺</div></div><div style="height:10px"></div><div id="creditList"></div><div class="card" style="margin-top:12px"><h2>Doğrudan veresiye ekle</h2><label>Müşteri</label><select id="directCustomer"></select><label>Tutar (₺)</label><input id="directAmount" type="number" min="0.01" step=".01" placeholder="Örn. 150"><label>Açıklama</label><input id="directNote" placeholder="Örn. Çay ve tost"><button id="addDirectCredit" style="width:100%">Veresiye kaydet</button></div></section>
+
+<section id="products" class="view"><div class="row"><h2>Ürün yönetimi</h2><button id="addProduct">+ Ürün ekle</button></div><p class="muted">Ürün fotoğrafı yükleyebilir, fiyat ve kategori düzenleyebilirsin.</p><div id="manageProducts"></div></section>
+
+<section id="reports" class="view"><h2>Kasa ve rapor</h2><div class="statgrid"><div class="stat"><span class="muted">Bugünkü nakit tahsilat</span><b id="cashToday">0 ₺</b></div><div class="stat"><span class="muted">Açık veresiye</span><b id="debtToday">0 ₺</b></div><div class="stat"><span class="muted">Kayıtlı masa</span><b>12</b></div><div class="stat"><span class="muted">Ürün sayısı</span><b id="productCount">0</b></div></div><h2 style="margin-top:18px">Son işlemler</h2><div id="transactions"></div><button class="secondary" id="exportData" style="width:100%;margin-top:12px">Verileri yedekle (JSON)</button><label style="display:block;margin-top:12px">Yedek dosyasını geri yükle</label><input type="file" id="importData" accept="application/json"></section>
+</main>
+<dialog id="dlg"><form method="dialog"><div class="row"><h2 id="dlgTitle">Kayıt</h2><button class="secondary">Kapat</button></div><div id="dlgBody"></div></form></dialog>
+<script>
+const $=id=>document.getElementById(id), money=n=>(Number(n)||0).toLocaleString('tr-TR',{style:'currency',currency:'TRY'});
+const seedProducts=[
+['Çay',15,'İçecek','🍵'],['Türk Kahvesi',60,'İçecek','☕'],['Nescafe',50,'İçecek','🥤'],['Su',15,'Meşrubat','💧'],['Kola',50,'Meşrubat','🥫'],['Ayran',25,'Meşrubat','🥛'],['Tost',100,'Yiyecek','🥪'],['Sandviç',90,'Yiyecek','🥙'],['Bisküvi',30,'Atıştırmalık','🍪'],['Çikolata',35,'Atıştırmalık','🍫'],['Kuruyemiş',75,'Atıştırmalık','🥜'],['Soda',20,'Meşrubat','🫧']
+];
+let db=JSON.parse(localStorage.getItem('kpos_db')||'null')||{products:seedProducts.map((p,i)=>({id:i+1,name:p[0],price:p[1],cat:p[2],emoji:p[3],image:''})),customers:[],tables:Array.from({length:12},(_,i)=>({id:i+1,items:[]})),transactions:[]};
+let selectedTable=1,category='Hepsi';
+function save(){localStorage.setItem('kpos_db',JSON.stringify(db));render()}
+function total(items){return items.reduce((s,x)=>s+x.price*x.qty,0)}
+function show(view){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===view));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===view));render()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.view));
+function render(){
+ $('tables').innerHTML=db.tables.map(t=>`<button class="tablebtn ${t.id===selectedTable?'selected':''}" data-table="${t.id}">🪑 Masa ${t.id}<span class="amount">${t.items.length?money(total(t.items)):'Boş'}</span></button>`).join('');
+ document.querySelectorAll('[data-table]').forEach(b=>b.onclick=()=>{selectedTable=+b.dataset.table;render()});
+ const t=db.tables.find(x=>x.id===selectedTable);$('orderTitle').textContent='Masa '+selectedTable;$('orderStatus').textContent=t.items.length?'Açık hesap':'Yeni adisyon';
+ const cats=['Hepsi',...new Set(db.products.map(p=>p.cat))];$('categories').innerHTML=cats.map(c=>`<button class="${category===c?'':'secondary'} smallbtn" data-cat="${c}">${c}</button>`).join('');
+ document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{category=b.dataset.cat;render()});
+ $('productGrid').innerHTML=db.products.filter(p=>category==='Hepsi'||p.cat===category).map(p=>`<button class="product" data-prod="${p.id}">${p.image?`<img src="${p.image}">`:`<span class="emoji">${p.emoji||'🛍️'}</span>`}<strong>${esc(p.name)}</strong><small>${money(p.price)}</small></button>`).join('');
+ document.querySelectorAll('[data-prod]').forEach(b=>b.onclick=()=>{let p=db.products.find(x=>x.id===+b.dataset.prod),it=t.items.find(x=>x.id===p.id);if(it)it.qty++;else t.items.push({...p,qty:1});save()});
+ $('cart').innerHTML=t.items.length?t.items.map((x,i)=>`<div class="itemline"><div><b>${esc(x.name)}</b><div class="muted">${money(x.price)} × ${x.qty}</div></div><div class="qty"><button class="secondary" data-minus="${x.id}">−</button><b>${x.qty}</b><button data-plus="${x.id}">+</button></div><b>${money(x.price*x.qty)}</b></div>`).join(''):'<div class="empty">Henüz ürün eklenmedi. Ürün görseline dokun.</div>';
+ document.querySelectorAll('[data-minus]').forEach(b=>b.onclick=()=>{let x=t.items.find(x=>x.id===+b.dataset.minus);x.qty--;if(x.qty<=0)t.items=t.items.filter(y=>y.id!==x.id);save()});
+ document.querySelectorAll('[data-plus]').forEach(b=>b.onclick=()=>{t.items.find(x=>x.id===+b.dataset.plus).qty++;save()});
+ $('cartTotal').textContent=money(total(t.items));
+ const opts='<option value="">Müşteri seç</option>'+db.customers.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
+ $('tableCustomer').innerHTML=opts;$('directCustomer').innerHTML=opts;
+ $('customerCount').textContent=db.customers.length;$('customerDebt').textContent=money(db.customers.reduce((s,c)=>s+c.debt,0));$('allDebt').textContent=money(db.customers.reduce((s,c)=>s+c.debt,0));$('debtToday').textContent=$('allDebt').textContent;
+ $('customerList').innerHTML=db.customers.length?db.customers.map(c=>customerCard(c)).join(''):'<div class="empty">Henüz müşteri yok.</div>';
+ $('creditList').innerHTML=db.customers.filter(c=>c.debt>0).map(c=>customerCard(c,true)).join('')||'<div class="empty">Açık veresiye bulunmuyor.</div>';
+ $('manageProducts').innerHTML=db.products.map(p=>`<div class="card row" style="margin-bottom:8px"><div>${p.image?`<img src="${p.image}" style="width:52px;height:52px;object-fit:cover;border-radius:8px">`:`<span style="font-size:28px">${p.emoji||'🛍️'}</span>`}<b style="margin-left:8px">${esc(p.name)}</b><div class="muted">${esc(p.cat)} · ${money(p.price)}</div></div><div class="wrap"><button class="secondary smallbtn" data-editprod="${p.id}">Düzenle</button><button class="redbtn smallbtn" data-delprod="${p.id}">Sil</button></div></div>`).join('');
+ document.querySelectorAll('[data-editprod]').forEach(b=>b.onclick=()=>productDialog(+b.dataset.editprod));
+ document.querySelectorAll('[data-delprod]').forEach(b=>b.onclick=()=>{if(confirm('Ürün silinsin mi?')){db.products=db.products.filter(p=>p.id!==+b.dataset.delprod);save()}});
+ $('productCount').textContent=db.products.length;
+ $('cashToday').textContent=money(db.transactions.filter(x=>x.type==='cash'&&sameDay(x.date)).reduce((s,x)=>s+x.amount,0));
+ $('transactions').innerHTML=db.transactions.slice().reverse().slice(0,30).map(x=>`<div class="card row" style="margin-bottom:7px"><div><b>${esc(x.title)}</b><div class="muted">${new Date(x.date).toLocaleString('tr-TR')} · ${x.type==='cash'?'Nakit':x.type==='credit'?'Veresiye':'Tahsilat'}</div></div><b>${money(x.amount)}</b></div>`).join('')||'<div class="empty">Henüz işlem yok.</div>';
+}
+function customerCard(c,credit=false){return `<div class="card customer"><div class="row"><div><b>${esc(c.name)}</b><div class="muted">${esc(c.phone||'Telefon yok')}</div></div><b style="color:${c.debt>0?'#b42318':'#145b45'}">${money(c.debt)}</b></div><div class="actions"><button class="secondary smallbtn" data-history="${c.id}">Hareketler</button><button class="smallbtn" data-payment="${c.id}">Ödeme al</button><button class="secondary smallbtn" data-customeredit="${c.id}">Düzenle</button></div></div>`}
+function bindCustomerActions(){document.querySelectorAll('[data-history]').forEach(b=>b.onclick=()=>history(+b.dataset.history));document.querySelectorAll('[data-payment]').forEach(b=>b.onclick=()=>payment(+b.dataset.payment));document.querySelectorAll('[data-customeredit]').forEach(b=>b.onclick=()=>customerDialog(+b.dataset.customeredit))}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function sameDay(d){return new Date(d).toDateString()===new Date().toDateString()}
+function log(type,amount,title,customerId=null){db.transactions.push({type,amount,title,customerId,date:new Date().toISOString()})}
+function closeDialog(title,body){$('dlgTitle').textContent=title;$('dlgBody').innerHTML=body;$('dlg').showModal()}
+function customerDialog(id=null){let c=db.customers.find(x=>x.id===id);closeDialog(c?'Müşteriyi düzenle':'Yeni müşteri',`<label>Ad soyad</label><input id="fName" value="${esc(c?.name||'')}" required><label>Telefon</label><input id="fPhone" value="${esc(c?.phone||'')}"><button id="saveCustomer" style="width:100%">Kaydet</button>`);$('saveCustomer').onclick=()=>{let name=$('fName').value.trim();if(!name)return alert('İsim gir.');if(c){c.name=name;c.phone=$('fPhone').value}else db.customers.push({id:Date.now(),name,phone:$('fPhone').value,debt:0,history:[]});$('dlg').close();save();bindCustomerActions()}}
+function payment(id){let c=db.customers.find(x=>x.id===id);closeDialog(c.name+' · Ödeme al',`<div class="muted">Mevcut borç: ${money(c.debt)}</div><label>Ödeme tutarı (₺)</label><input id="payAmount" type="number" min=".01" step=".01" max="${c.debt}" placeholder="Tutar"><button id="confirmPay" style="width:100%">Tahsilatı kaydet</button>`);$('confirmPay').onclick=()=>{let a=Number($('payAmount').value);if(!(a>0)||a>c.debt)return alert('Geçerli bir tutar gir.');c.debt-=a;c.history.push({type:'payment',amount:a,note:'Ödeme',date:new Date().toISOString()});log('payment',a,c.name+' ödeme',id);$('dlg').close();save();bindCustomerActions()}}
+function history(id){let c=db.customers.find(x=>x.id===id);closeDialog(c.name+' · Hesap hareketleri',`<h3>Kalan borç: ${money(c.debt)}</h3>${c.history.slice().reverse().map(h=>`<div class="itemline"><div><b>${h.type==='payment'?'Ödeme':'Veresiye'}</b><div class="muted">${esc(h.note)} · ${new Date(h.date).toLocaleString('tr-TR')}</div></div><b>${h.type==='payment'?'-':'+'}${money(h.amount)}</b></div>`).join('')||'<p class="muted">Hareket yok.</p>'}`)}
+function productDialog(id=null){let p=db.products.find(x=>x.id===id);closeDialog(p?'Ürünü düzenle':'Yeni ürün',`<label>Ürün adı</label><input id="pName" value="${esc(p?.name||'')}" placeholder="Örn. Menengiç kahvesi"><label>Fiyat (₺)</label><input id="pPrice" type="number" min="0" step=".01" value="${p?.price??''}"><label>Kategori</label><input id="pCat" value="${esc(p?.cat||'İçecek')}"><label>Ürün fotoğrafı</label><input id="pImage" type="file" accept="image/*"><button id="saveProduct" style="width:100%">Kaydet</button>`);$('saveProduct').onclick=()=>{let name=$('pName').value.trim(),price=Number($('pPrice').value);if(!name||!(price>=0))return alert('Ürün adı ve geçerli fiyat gir.');let file=$('pImage').files[0],finish=(img)=>{if(p)Object.assign(p,{name,price,cat:$('pCat').value||'Diğer',image:img??p.image});else db.products.push({id:Date.now(),name,price,cat:$('pCat').value||'Diğer',image:img||'',emoji:'🛍️'});$('dlg').close();save()};if(file){let r=new FileReader();r.onload=()=>finish(r.result);r.readAsDataURL(file)}else finish(null)}}
+$('addCustomer').onclick=()=>customerDialog();$('addProduct').onclick=()=>productDialog();
+$('saveOrder').onclick=()=>alert('Adisyon bu cihazda otomatik saklandı.');$('chargeOrder').onclick=()=>{let t=db.tables.find(x=>x.id===selectedTable),a=total(t.items);if(!a)return alert('Masa hesabı boş.');if(!confirm(money(a)+' nakit tahsil edilsin ve masa kapatılsın mı?'))return;log('cash',a,'Masa '+selectedTable+' nakit');t.items=[];save()};
+$('creditOrder').onclick=()=>{let t=db.tables.find(x=>x.id===selectedTable),a=total(t.items),id=+$('tableCustomer').value,c=db.customers.find(x=>x.id===id);if(!a)return alert('Masa hesabı boş.');if(!c)return alert('Veresiye için müşteri seç.');c.debt+=a;c.history.push({type:'credit',amount:a,note:'Masa '+selectedTable+' hesabı',date:new Date().toISOString()});log('credit',a,c.name+' · Masa '+selectedTable,id);t.items=[];save();alert('Borç müşteriye işlendi, masa hesabı kapatıldı.')};
+$('addDirectCredit').onclick=()=>{let c=db.customers.find(x=>x.id===+$('directCustomer').value),a=Number($('directAmount').value),note=$('directNote').value.trim()||'Doğrudan veresiye';if(!c||!(a>0))return alert('Müşteri ve tutar seç.');c.debt+=a;c.history.push({type:'credit',amount:a,note,date:new Date().toISOString()});log('credit',a,c.name+' · '+note,c.id);$('directAmount').value='';$('directNote').value='';save();alert('Veresiye kaydedildi.')};
+$('exportData').onclick=()=>{let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='kraathane-pos-yedek.json';a.click();URL.revokeObjectURL(a.href)};
+bindCustomerActions();
+$('importData').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.products||!x.customers||!x.tables)throw 0;if(confirm('Mevcut veriler yedekten gelen verilerle değiştirilsin mi?')){db=x;save();alert('Yedek yüklendi.')}}catch{alert('Yedek dosyası okunamadı.')}};r.readAsText(f)};
+render();bindCustomerActions();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script></body></html>

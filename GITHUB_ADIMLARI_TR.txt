@@ -1,0 +1,15 @@
+KRAATHANE POS - GitHub üzerinden APK derleme paketi
+
+1) GitHub'da yeni bir repository oluşturun (ör. kraathane-pos).
+2) Repository ana sayfasında Add file > Upload files seçin.
+3) Bu ZIP'i telefonunuzda açın ve içindeki TÜM dosya ve klasörleri repository'ye yükleyin.
+   .github klasörünü ve içindeki workflows/android.yml dosyasını da mutlaka yükleyin.
+4) Commit changes ile kaydedin.
+5) Repository > Actions sekmesine girin. "KRAATHANE POS Android APK" iş akışı başlar.
+6) İşlem tamamlanınca ilgili çalıştırmaya girin. Artifacts bölümünden
+   KRAATHANE-POS-debug-APK dosyasını indirin.
+7) İnen ZIP'i telefonda açın, app-debug.apk dosyasına dokunun ve Android'in
+   istediği kurulum iznini verin.
+
+Not: Bu test amaçlı debug APK'dır. Android ilk yüklemede bilinmeyen uygulama
+kaynağı izni isteyebilir. GitHub parolanızı veya doğrulama kodunuzu paylaşmayın.
